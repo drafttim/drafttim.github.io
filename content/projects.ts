@@ -9,6 +9,7 @@ interface ProjectsContent {
   viewRepo: string;
   liveDemo: string;
   demoTape: string;
+  viewDetails: string;
   statusLabels: Record<Project['status'], string>;
 }
 
@@ -22,6 +23,7 @@ export const projectsContent: Localized<ProjectsContent> = {
     viewRepo: 'View Repository',
     liveDemo: 'Live Demo',
     demoTape: 'DEMO_TAPE_01',
+    viewDetails: 'Project details',
     statusLabels: {
       Complete: 'Complete',
       'In Progress': 'In Progress',
@@ -37,6 +39,7 @@ export const projectsContent: Localized<ProjectsContent> = {
     viewRepo: '查看仓库',
     liveDemo: '在线演示',
     demoTape: '演示带_01',
+    viewDetails: '项目详情',
     statusLabels: {
       Complete: '已完成',
       'In Progress': '进行中',

@@ -1,22 +1,8 @@
 # Xiaochi Liu 个人主页
 
-React + TypeScript + Vite。页面继续使用原有的 Tailwind CDN、字体、图片、视频和 Framer Motion 动画。
+React + TypeScript + Vite 的双语研究主页。延续纸张、胶带、磁带和 CRT 的视觉语言，使用 Tailwind 3 构建期样式。
 
-## 代码结构
-
-- `App.tsx`：启动时序、语言和栏目状态，以及栏目切换动画。
-- `components/sections/`：四个页面的组合与本地交互状态。
-- `components/app/`：启动画面和 CRT 叠加效果。
-- `components/layout/`：身份信息、头像特效、磁带播放器和布局装饰。
-- `components/overview/`、`components/contact/`：对应页面的展示组件。
-- `content/`：各页面的中英文界面文案；两种语言共享同一类型约束。
-- `data/`：导航、论文、项目、技术栈和日志数据。
-- `types.ts`：栏目、语言、论文和项目的共享类型。
-- `components/src/assets/`：原始静态资源，保留原路径。
-
-新增论文或项目时修改 `data/`；修改界面翻译时修改 `content/`；修改交互时从相应的 section 组件进入。弹窗状态和 `AnimatePresence` 保留在页面层，避免组件拆分改变进入、退出动画。
-
-## 开发与检查
+## 开发
 
 ```sh
 npm ci
@@ -24,32 +10,53 @@ npm run dev
 npm run check
 ```
 
-`check` 执行严格 TypeScript 检查及生产构建。GitHub Pages 工作流也会在构建前检查类型。
+`check` 执行严格 TypeScript 检查及生产构建，现有 GitHub Pages 工作流保持不变。
 
-## 保持页面效果的回归检查
+## 页面与资源
 
-修改前先保存生产构建：
+- 四栏目支持 `#overview`、`#research`、`#projects`、`#contact`，可直接分享并使用浏览器前进、后退。
+- 语言保存在 `localStorage["portfolio.language"]`，首次为中文；存储被禁用时仍可正常浏览。
+- 开机画面每个会话最多显示一次、最长 800ms，可直接跳过。系统开启“减少动态效果”时直接显示正文并停用装饰动画。
+- `styles.css` 与 `tailwind.config.cjs` 集中管理排版和色彩；`retro.ink` 用于可读的橙色文字，`retro.accent` 用于装饰。
+- 原始图片保留在 `components/src/assets/`；页面头像使用由原图等比缩小的 336px `profile.webp`，演示视频按需加载。字体保留原有家族，并提供系统字体回退。
+- `components/ui/Dialog.tsx` 是共享原生弹窗，负责焦点、Escape、遮罩关闭及背景滚动锁；各栏目只管理选中内容。
+- 概览、论文与项目卡片支持整块点击或触摸打开，卡片内外链和文字选择独立工作；弹窗以 300ms 淡入、缩放及上移打开，关闭时反向退出，系统设置“减少动态效果”时立即切换。整块交互由 `components/ui/ExpandableCard.tsx` 统一处理。
 
-```sh
-npm run build -- --outDir node_modules/.cache/architecture-baseline
-```
+## 内容维护
 
-修改后重新构建，比较两个构建：
+`data/` 保存论文、项目、导航、技术栈及日志事实；`content/` 保存中英文界面文案；`types.ts` 保存共享类型。新增内容时保持两种语言齐全，论文和项目外链仅在存在真实 URL 时显示。
+
+## 体验与视觉检查
+
+先构建，再运行：
 
 ```sh
 npm run check
 npx playwright install chromium
-npm run test:visual -- node_modules/.cache/architecture-baseline dist
+npm run test:experience
 ```
 
-Windows 已安装 Edge 时可跳过浏览器安装，在 PowerShell 中执行 `$env:BROWSER_CHANNEL = 'msedge'` 后运行对比。
+Windows 已安装 Edge 时可省略浏览器安装：
 
-浏览器检查覆盖桌面和手机、中英文、四个栏目、概览展开卡片、论文与项目详情、邮箱复制反馈、微信二维码。它会严格比较 DOM 和截图尺寸，像素比较采用 pixelmatch 默认的 0.1 感知阈值与抗锯齿检测，每个场景最多允许 10 个差异像素（报告保留原始差异统计），在测试浏览器中固定循环装饰动画，并隐藏浏览器原生视频控件的加载动效；有限过渡动画完成并固定透明度后再截图，头像悬停动画则定位到同一时间点。视频的源文件与控件属性仍参加结构检查。页面外部资源首次需要联网，后续使用本次回归目录中的缓存，确保前后版本使用相同资源。报告及差异截图保存在 `node_modules/.cache/visual-comparison/`，不会提交到 Git。
+```powershell
+$env:BROWSER_CHANNEL = 'msedge'
+npm run test:experience
+```
 
-静态输出也可以直接与 Git 中的指定版本比较：
+体验检查覆盖 320、390、768、1024、1440px 双语四栏目、导航与语言持久化、键盘弹窗、矮屏滚动、复制成功与失败、开机与减少动态效果。报告及截图写入 `node_modules/.cache/experience-review/`，不提交到 Git。字体等外部服务的加载失败与应用错误分开记录，网站样式不依赖 Tailwind CDN。
+
+截图首先作为待审阅结果。本轮已通过 26 组体验检查，并人工复核桌面与手机关键页面；42 张截图及确认后的生产构建保存在本机 `node_modules/.cache/refinement-baseline/`。后续改动应在复核后主动更新基线。升级前构建保存在 `node_modules/.cache/refinement-before/`，用于人工对照，不要求升级后逐像素相同。
+
+## 严格外观对比工具
+
+保留 `test:visual`、`test:markup` 供保持外观不变的重构使用。它们要求相同 DOM 或标记、相同资源与极小像素差；本次视觉升级不以旧版本逐像素相同为验收条件。
 
 ```sh
-npm run test:markup -- HEAD
+npm run build -- --outDir node_modules/.cache/architecture-baseline
+# 在后续重构完成后：
+npm run check
+npm run test:visual -- node_modules/.cache/architecture-baseline dist
+npm run test:markup -- <修改前的提交引用>
 ```
 
-此检查覆盖双语、启动、栏目、详情和复制状态，核对实际 HTML、类名、资源 URL 和初始动画样式。仅忽略样式表的空白和注释差异。进行后续修改时，应传入修改前的提交引用。
+`npm run test:markup -- --self-check` 可验证当前标记比较工具的完整场景。字体服务不可用时，可在 PowerShell 设置 `$env:VISUAL_BLOCK_FONTS = '1'` 后运行 `test:visual`，使两边统一使用系统字体；此选项不跳过必需样式，也不放宽 DOM、尺寸与像素比较。外观比较产物位于 `node_modules/.cache/visual-comparison/`。

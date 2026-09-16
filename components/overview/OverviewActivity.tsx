@@ -1,6 +1,5 @@
 import type React from 'react';
 import { Cpu, Terminal } from 'lucide-react';
-import { motion } from 'framer-motion';
 import { overviewContent } from '../../content/overview';
 import { activityLogs, toolkit } from '../../data/overview';
 import type { Language } from '../../types';
@@ -9,68 +8,37 @@ export const OverviewActivity: React.FC<{ language: Language }> = ({ language })
   const t = overviewContent[language];
 
   return (
-      <motion.div
-         initial={{ opacity: 0, y: 20 }}
-         whileInView={{ opacity: 1, y: 0 }}
-         viewport={{ once: true }}
-         transition={{ delay: 0.3, duration: 0.5 }}
-         className="grid grid-cols-1 md:grid-cols-2 gap-12 pt-4"
-      >
+    <div className="grid grid-cols-1 gap-8 xl:grid-cols-[0.8fr_1.2fr] xl:gap-8">
+      <section className="min-w-0 space-y-5" aria-labelledby="toolkit-heading">
+        <div className="flex items-center gap-3 border-b border-dashed border-retro-border pb-3">
+          <Cpu size={16} className="text-retro-dim" aria-hidden="true" />
+          <h3 id="toolkit-heading" className="font-mono text-xs uppercase tracking-widest text-retro-dark">{t.systemModules}</h3>
+        </div>
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-2">
+          {toolkit.map(tech => (
+            <li key={tech} className="group flex items-center justify-between gap-2 border border-retro-border bg-retro-surface/50 p-3 transition-colors hover:border-retro-accent">
+              <span className="font-mono text-xs uppercase text-retro-dark">{tech}</span>
+              <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-retro-dim transition-colors group-hover:bg-retro-accent" />
+            </li>
+          ))}
+        </ul>
+      </section>
 
-         {/* System Config / Tech Stack */}
-         <div className="space-y-6">
-            <div className="flex items-center gap-3 border-b border-dashed border-retro-border pb-2">
-                <Cpu size={16} className="text-retro-dim" />
-                <span className="font-mono text-xs text-retro-dim uppercase tracking-widest">
-                    {t.systemModules}
-                </span>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-                {toolkit.map((tech, i) => (
-                    <motion.div
-                        key={tech}
-                        initial={{ opacity: 0, x: -10 }}
-                        whileInView={{ opacity: 1, x: 0 }}
-                        viewport={{ once: true }}
-                        transition={{ delay: 0.1 * i }}
-                        className="bg-retro-surface/50 border border-retro-border p-3 flex items-center justify-between group hover:border-retro-accent transition-colors"
-                    >
-                        <span className="font-mono text-xs uppercase text-retro-dark">{tech}</span>
-                        <div className="w-1.5 h-1.5 bg-retro-dim rounded-full group-hover:bg-retro-accent transition-colors"></div>
-                    </motion.div>
-                ))}
-            </div>
-         </div>
-
-         {/* System Logs */}
-         <div className="space-y-6">
-            <div className="flex items-center gap-3 border-b border-dashed border-retro-border pb-2">
-                <Terminal size={16} className="text-retro-dim" />
-                <span className="font-mono text-xs text-retro-dim uppercase tracking-widest">
-                    {t.kernelLog}
-                </span>
-            </div>
-
-            <div className="space-y-4 font-mono text-xs">
-                {activityLogs.map((log, i) => (
-                    <div key={i} className="flex gap-4 items-center">
-                        <span className="text-retro-dim">{log.date}</span>
-                        <span className="flex-1 truncate">{log.event[language]}</span>
-                        <span className={`
-                            px-1.5 py-0.5 border text-[9px]
-                            ${log.status === 'SUCCESS' ? 'border-green-800/20 text-green-800 bg-green-50' :
-                              log.status === 'PASSED' ? 'border-green-800/20 text-green-800 bg-green-50' :
-                              log.status === 'HONORS' ? 'border-green-800/20 text-green-800 bg-green-50' :
-                              'border-retro-dim text-retro-dim'}
-                        `}>
-                            {log.status}
-                        </span>
-                    </div>
-                ))}
-            </div>
-         </div>
-
-      </motion.div>
+      <section className="min-w-0 space-y-5" aria-labelledby="kernel-log-heading">
+        <div className="flex items-center gap-3 border-b border-dashed border-retro-border pb-3">
+          <Terminal size={16} className="text-retro-dim" aria-hidden="true" />
+          <h3 id="kernel-log-heading" className="font-mono text-xs uppercase tracking-widest text-retro-dark">{t.kernelLog}</h3>
+        </div>
+        <ul className="divide-y divide-dashed divide-retro-border/60 font-mono text-xs leading-relaxed">
+          {activityLogs.map(log => (
+            <li key={`${log.date}-${log.status}`} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-2.5 py-3 first:pt-0 sm:gap-x-4">
+              <time dateTime={log.date} className="pt-0.5 text-retro-dark/70">{log.date}</time>
+              <span className="min-w-0 break-words pt-0.5 text-retro-dark">{log.event[language]}</span>
+              <span className="border border-green-800/20 bg-green-50 px-1.5 py-0.5 text-xs text-green-800">{t.logStatus[log.status] ?? log.status}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
   );
 };

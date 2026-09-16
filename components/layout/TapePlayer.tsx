@@ -1,63 +1,26 @@
 import { Activity } from 'lucide-react';
-import { motion } from 'framer-motion';
 
-// Decorative Component: Animated Tape Player
-export const TapePlayer = () => {
-    return (
-      <div className="border border-retro-border p-3 bg-retro-surface/30 relative overflow-hidden group">
-        {/* Subtle noise texture */}
-        <div className="absolute inset-0 opacity-10 bg-[url('https://www.transparenttextures.com/patterns/stardust.png')] pointer-events-none"></div>
+const Reel = () => (
+  <div className="tape-reel relative h-10 w-10 shrink-0 rounded-full border-[3px] border-retro-muted/40">
+    <div className="absolute inset-0 rounded-full border border-dashed border-retro-muted/60" />
+    <div className="absolute left-0 top-1/2 h-px w-full bg-retro-muted/40" />
+    <div className="absolute left-1/2 top-0 h-full w-px bg-retro-muted/40" />
+  </div>
+);
 
-        <div className="flex justify-between items-center mb-3">
-           <span className="text-[9px] font-mono text-retro-dim uppercase tracking-wider">Tape_Drive_B</span>
-           <div className="flex gap-1.5">
-               <motion.div
-                 animate={{ opacity: [0.3, 1, 0.3] }}
-                 transition={{ duration: 2, repeat: Infinity }}
-                 className="w-1 h-1 bg-red-500 rounded-full"
-               />
-               <div className="w-1 h-1 bg-retro-dim rounded-full opacity-30"></div>
-           </div>
-        </div>
-
-        <div className="flex gap-3 items-center justify-center relative py-2 bg-[#1a1a1a]/5 rounded-sm inner-shadow-sm">
-            {/* Left Reel */}
-            <motion.div
-               animate={{ rotate: 360 }}
-               transition={{ duration: 4, repeat: Infinity, ease: "linear" }}
-               className="w-10 h-10 border-[3px] border-retro-dim/40 rounded-full relative"
-            >
-               <div className="absolute inset-0 border border-dashed border-retro-dim/60 rounded-full"></div>
-               <div className="absolute top-1/2 left-0 w-full h-px bg-retro-dim/40 -translate-y-1/2"></div>
-               <div className="absolute top-0 left-1/2 h-full w-px bg-retro-dim/40 -translate-x-1/2"></div>
-            </motion.div>
-
-            {/* Tape Path */}
-            <div className="flex-1 h-6 relative overflow-hidden flex items-center">
-                <div className="w-full h-px bg-retro-dark/20"></div>
-                <motion.div
-                   animate={{ x: ["-100%", "100%"] }}
-                   transition={{ duration: 1.5, repeat: Infinity, ease: "linear" }}
-                   className="absolute top-1/2 left-0 w-1/3 h-1 bg-retro-accent/30 -translate-y-1/2 blur-[1px]"
-                />
-            </div>
-
-            {/* Right Reel */}
-            <motion.div
-               animate={{ rotate: 360 }}
-               transition={{ duration: 4, repeat: Infinity, ease: "linear" }}
-               className="w-10 h-10 border-[3px] border-retro-dim/40 rounded-full relative"
-            >
-               <div className="absolute inset-0 border border-dashed border-retro-dim/60 rounded-full"></div>
-               <div className="absolute top-1/2 left-0 w-full h-px bg-retro-dim/40 -translate-y-1/2"></div>
-               <div className="absolute top-0 left-1/2 h-full w-px bg-retro-dim/40 -translate-x-1/2"></div>
-            </motion.div>
-        </div>
-
-        <div className="mt-2 flex justify-between text-[8px] font-mono text-retro-dim/70">
-            <span className="flex items-center gap-1"><Activity size={8} /> 450 KB/s</span>
-            <span>IDX: 302</span>
-        </div>
-      </div>
-    )
-}
+export const TapePlayer = () => (
+  <div className="paper-texture relative border border-retro-border bg-retro-surface/30 p-3">
+    <div className="mb-3 flex items-center justify-between font-mono text-[10px] tracking-wider text-retro-dim">
+      <span>TAPE_DRIVE_B</span>
+      <span className="soft-cursor h-1.5 w-1.5 rounded-full bg-retro-accent" />
+    </div>
+    <div className="flex items-center justify-center gap-3 bg-retro-dark/5 px-1 py-3">
+      <Reel />
+      <div className="relative h-px flex-1 bg-retro-dark/20"><div className="absolute -top-px left-1/3 h-0.5 w-1/3 bg-retro-accent/50" /></div>
+      <Reel />
+    </div>
+    <div className="mt-3 flex justify-between font-mono text-[10px] text-retro-dim">
+      <span className="flex items-center gap-1"><Activity size={10} /> SIDE A</span><span>PLAY ▷</span>
+    </div>
+  </div>
+);

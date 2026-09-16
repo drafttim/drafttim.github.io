@@ -25,6 +25,8 @@ export interface OverviewContent {
   distributedConsensus: string;
   project1: string;
   introduction: string;
+  viewDetails: string;
+  logStatus: Record<string, string>;
 }
 
 export const overviewContent: Localized<OverviewContent> = {
@@ -53,6 +55,8 @@ export const overviewContent: Localized<OverviewContent> = {
     distributedConsensus: 'Large-sample Theory',
     project1: 'Robust LLM watermark detection based on Cauchy combinations',
     introduction: 'Welcome to my home page! I explore the intersection of LLM safety and statistics. My goal is to uncover efficient solutions to hard problems in large language models.',
+    viewDetails: 'View dossier',
+    logStatus: { SUCCESS: 'SUCCESS', PASSED: 'PASSED', HONORS: 'HONORS' },
   },
   zh: {
     optimizing: '构建',
@@ -79,5 +83,7 @@ export const overviewContent: Localized<OverviewContent> = {
     distributedConsensus: '大样本理论 Large-sample Theory',
     project1: '基于柯西组合的稳健大模型水印识别',
     introduction: '欢迎来到我的主页！我探索大模型安全与统计学的交叉领域。我的目标是为大模型中的难题找到高效解决方案。',
+    viewDetails: '查阅档案',
+    logStatus: { SUCCESS: '完成', PASSED: '通过', HONORS: '荣誉' },
   },
 };

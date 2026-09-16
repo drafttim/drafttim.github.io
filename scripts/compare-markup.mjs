@@ -1,4 +1,5 @@
 // Compare against another commit with: node scripts/compare-markup.mjs <git-ref>
+// Validate the current harness with: node scripts/compare-markup.mjs --self-check
 // This checks rendered markup, assets and initial styles; browser tests cover interaction/timing.
 import { execFileSync } from 'node:child_process';
 import { readFileSync, statSync } from 'node:fs';
@@ -12,8 +13,9 @@ const require = createRequire(import.meta.url);
 const React = require('react');
 const { renderToStaticMarkup } = require('react-dom/server');
 const git = (...args) => execFileSync('git', args, { cwd: root, maxBuffer: 128 * 1024 * 1024 });
-const baseline = git('rev-parse', '--verify', '--end-of-options', `${process.argv[2] ?? 'HEAD'}^{commit}`).toString().trim();
-const tracked = new Set(git('ls-tree', '-r', '-z', '--name-only', baseline).toString().split('\0'));
+const selfCheck = process.argv[2] === '--self-check';
+const baseline = selfCheck ? null : git('rev-parse', '--verify', '--end-of-options', `${process.argv[2] ?? 'HEAD'}^{commit}`).toString().trim();
+const tracked = new Set(baseline ? git('ls-tree', '-r', '-z', '--name-only', baseline).toString().split('\0') : []);
 const sources = new Map();
 const sections = ['overview', 'research', 'projects', 'contact'];
 const files = {
@@ -29,6 +31,7 @@ const entry = Object.entries(files).map(([name, file]) =>
 ).join('\n');
 
 async function loadComponents(original) {
+  const stateNames = new Map();
   const result = await build({
     stdin: { contents: entry, resolveDir: root, sourcefile: 'parity-entry.js' },
     bundle: true,
@@ -60,21 +63,34 @@ async function loadComponents(original) {
         const bytes = original ? sources.get(file) : readFileSync(path.join(root, file));
         if (ext === 'css') return { contents: bytes, loader: 'text' };
         if (!['ts', 'tsx', 'js', 'jsx'].includes(ext)) return { contents: bytes, loader: 'file' };
-        let slot = 0;
-        // Override only application hooks. React and Framer Motion are kept unmodified.
-        const contents = bytes.toString().replace(/\buseState(?:<[^<>]*>)?\(/g,
-          () => `globalThis.__markupParityState(${JSON.stringify(file)}, ${slot++}, `);
+        // Named application states survive hook reordering. React and Framer
+        // hooks are otherwise unchanged, and every requested override is checked.
+        const names = new Set();
+        let contents = bytes.toString().replace(/(\b(?:const|let)\s+\[\s*(\w+)[^\]]*\]\s*=\s*)(?:React\.)?useState(?:<[^<>]*>)?\(/g,
+          (_, declaration, name) => {
+            names.add(name);
+            return `${declaration}globalThis.__markupParityState(${JSON.stringify(file)}, ${JSON.stringify(name)}, `;
+          });
+        stateNames.set(file, names);
+        // showModal() runs in an effect. Project its controlled state into SSR
+        // while rendering the real dialog markup, classes and children intact.
+        if (file === 'components/ui/Dialog.tsx') contents = contents.replace(/(<dialog\s+)(?!open=)/, '$1open={open} ');
         return { contents, loader: ext, resolveDir: root };
       });
     }}],
   });
   const module = { exports: {} };
   const code = result.outputFiles.find(file => file.path.endsWith('.cjs')).text;
-  new Function('require', 'module', 'exports', code)(require, module, module.exports);
-  return module.exports;
+  // SSR cannot mount a real portal. A deterministic wrapper preserves all of
+  // its rendered markup in the strict string comparison instead of dropping it.
+  const parityRequire = name => name === 'react-dom'
+    ? { ...require(name), createPortal: children => React.createElement('markup-parity-portal', null, children) }
+    : require(name);
+  new Function('require', 'module', 'exports', code)(parityRequire, module, module.exports);
+  return { components: module.exports, stateNames };
 }
 
-const before = await loadComponents(true);
+const before = await loadComponents(!selfCheck);
 const after = await loadComponents(false);
 const cssCache = new Map();
 function normalizeCSS(html) {
@@ -88,31 +104,49 @@ function normalizeCSS(html) {
 
 function render(components, name, props, overrides) {
   const consumed = new Set();
-  globalThis.__markupParityState = (file, slot, initial) => {
+  globalThis.__markupParityState = (file, state, initial) => {
     const values = overrides[file];
-    if (values && slot < values.length) consumed.add(`${file}:${slot}`);
-    const value = values && slot < values.length
-      ? values[slot]
+    const hasOverride = values && Object.hasOwn(values, state);
+    if (hasOverride) consumed.add(`${file}:${state}`);
+    const value = hasOverride
+      ? values[state]
       : typeof initial === 'function' ? initial() : initial;
     return [value, () => {}];
   };
+  // Install browser reads only during rendering, after React/Framer imports.
+  // Effects and handlers stay unexecuted; interaction belongs to browser tests.
+  const language = props.language ?? overrides[files.App]?.language ?? 'zh';
+  const storage = { getItem: () => null, setItem() {}, removeItem() {} };
+  const globals = {
+    window: { location: { hash: '#overview' }, matchMedia: () => ({ matches: false, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} }) },
+    document: { documentElement: { lang: language === 'zh' ? 'zh-CN' : 'en' }, body: { nodeType: 1 } },
+    localStorage: storage,
+    sessionStorage: storage,
+  };
+  const descriptors = new Map(Object.keys(globals).map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
+  for (const [key, value] of Object.entries(globals)) Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
   try {
-    const html = renderToStaticMarkup(React.createElement(components[name], props));
+    const html = renderToStaticMarkup(React.createElement(components.components[name], props));
     for (const [file, values] of Object.entries(overrides)) {
-      values.forEach((_, slot) => {
-        if (!consumed.has(`${file}:${slot}`)) throw new Error(`Unused state override: ${file}:${slot}`);
-      });
+      for (const state of Object.keys(values)) {
+        if (!consumed.has(`${file}:${state}`)) throw new Error(`Unused state override: ${file}:${state}`);
+      }
     }
     return normalizeCSS(html);
   } finally {
     delete globalThis.__markupParityState;
+    for (const [key, descriptor] of descriptors) {
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+      else delete globalThis[key];
+    }
   }
 }
 
 let checks = 0;
 function compare(label, name, props = {}, overrides = {}) {
-  const expected = render(before, name, props, overrides);
-  const actual = render(after, name, props, overrides);
+  const resolveOverrides = components => typeof overrides === 'function' ? overrides(components) : overrides;
+  const expected = render(before, name, props, resolveOverrides(before));
+  const actual = render(after, name, props, resolveOverrides(after));
   if (actual !== expected) {
     let offset = 0;
     while (offset < expected.length && expected[offset] === actual[offset]) offset++;
@@ -123,14 +157,13 @@ function compare(label, name, props = {}, overrides = {}) {
 }
 
 const sectionStates = {
-  Overview: [[null], ['academic'], ['research']],
-  Research: [[null], [0]],
-  Projects: [[null], [0], [1]],
-  Contact: [[null, false], ['email', false], [null, true], ['email', true]],
+  Overview: [{ selectedId: null }, { selectedId: 'academic' }, { selectedId: 'research' }],
+  Research: [{ selectedId: null }, { selectedId: 0 }],
+  Projects: [{ selectedId: null }, { selectedId: 0 }, { selectedId: 1 }],
 };
 compare('App/default', 'App');
 for (const language of ['en', 'zh']) {
-  compare(`App/boot/${language}`, 'App', {}, { [files.App]: ['overview', true, language] });
+  compare(`App/boot/${language}`, 'App', {}, { [files.App]: { activeSection: 'overview', bootSequence: true, language } });
   for (const activeSection of sections) {
     compare(`Layout/${activeSection}/${language}`, 'Layout', {
       activeSection, language, onNavigate() {}, onLanguageChange() {},
@@ -144,9 +177,25 @@ for (const language of ['en', 'zh']) {
       const overrides = { [files[name]]: state };
       compare(label, name, { language, onNavigate() {} }, overrides);
       compare(`App/${label}`, 'App', {}, {
-        ...overrides, [files.App]: [name.toLowerCase(), false, language],
+        ...overrides, [files.App]: { activeSection: name.toLowerCase(), bootSequence: false, language },
       });
     }
   }
+  compare(`Contact/${language}/default`, 'Contact', { language });
+  const modernContact = [before, after].every(loaded => loaded.stateNames.get(files.Contact)?.has('copyState'));
+  for (const copyState of (modernContact ? ['idle', 'pending', 'copied', 'failed'] : ['idle', 'copied'])) {
+    for (const showQR of [false, true]) {
+      const contactOverrides = loaded => ({
+        [files.Contact]: loaded.stateNames.get(files.Contact)?.has('copyState')
+          ? { copyState, showQR }
+          : { copied: copyState === 'copied' ? 'email' : null, showQR },
+      });
+      const label = `Contact/${language}/${copyState}/qr-${showQR}`;
+      compare(label, 'Contact', { language }, contactOverrides);
+      compare(`App/${label}`, 'App', {}, loaded => ({
+        ...contactOverrides(loaded), [files.App]: { activeSection: 'contact', bootSequence: false, language },
+      }));
+    }
+  }
 }
-console.log(`Markup parity passed: ${checks} scenarios against ${baseline.slice(0, 12)} (both languages, boot, all sections, modals and copy feedback).`);
+console.log(`Markup parity passed: ${checks} scenarios against ${selfCheck ? 'current working tree (self-check)' : baseline.slice(0, 12)} (both languages, boot, all sections, modals and copy feedback).`);

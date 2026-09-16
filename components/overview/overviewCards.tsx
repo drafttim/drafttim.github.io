@@ -9,7 +9,7 @@ export const createOverviewCards = (t: OverviewContent) => {
       content: (
         <>
            <div className="text-lg font-bold mb-1">{t.studentStatus}</div>
-           <div className="text-retro-dim mb-4">{t.institution}</div>
+           <div className="mb-4 text-retro-dark/75">{t.institution}</div>
            <div className="text-xs font-mono bg-retro-surface p-2 inline-block border border-retro-border">
               {t.studyStatus}
            </div>
@@ -20,13 +20,13 @@ export const createOverviewCards = (t: OverviewContent) => {
           <p className="text-sm text-retro-dark/80 leading-relaxed">
               {t.researchSummary}
           </p>
-          <div className="grid grid-cols-2 gap-4 bg-retro-surface/30 p-4 border border-retro-border">
+          <div className="grid grid-cols-1 gap-4 border border-retro-border bg-retro-surface/30 p-4 sm:grid-cols-2">
               <div>
-                  <span className="block text-[10px] font-mono text-retro-dim uppercase">{t.degreeTypeLabel}</span>
+                  <span className="mb-1 block font-mono text-xs uppercase text-retro-dark/70">{t.degreeTypeLabel}</span>
                   <span className="font-bold text-retro-dark">{t.degreeType}</span>
               </div>
               <div>
-                  <span className="block text-[10px] font-mono text-retro-dim uppercase">{t.majorLabel}</span>
+                  <span className="mb-1 block font-mono text-xs uppercase text-retro-dark/70">{t.majorLabel}</span>
                   <span className="font-bold text-retro-dark">{t.major}</span>
               </div>
           </div>
@@ -39,16 +39,16 @@ export const createOverviewCards = (t: OverviewContent) => {
       code: '02',
       content: (
          <ul className="space-y-2">
-            <li className="flex items-center gap-2">
-                <span className="w-1 h-1 bg-retro-accent"></span>
+            <li className="flex items-baseline gap-2">
+                <span aria-hidden="true" className="h-1 w-1 shrink-0 bg-retro-accent"></span>
                 {t.approximationAlgorithms}
             </li>
-            <li className="flex items-center gap-2">
-                <span className="w-1 h-1 bg-retro-accent"></span>
+            <li className="flex items-baseline gap-2">
+                <span aria-hidden="true" className="h-1 w-1 shrink-0 bg-retro-accent"></span>
                 {t.graphTheory}
             </li>
-            <li className="flex items-center gap-2">
-                <span className="w-1 h-1 bg-retro-accent"></span>
+            <li className="flex items-baseline gap-2">
+                <span aria-hidden="true" className="h-1 w-1 shrink-0 bg-retro-accent"></span>
                 {t.distributedConsensus}
             </li>
          </ul>

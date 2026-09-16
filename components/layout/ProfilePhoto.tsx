@@ -1,8 +1,8 @@
-import pic from '../src/assets/pic.jpg';
+import pic from '../src/assets/profile.webp';
 
 export const ProfilePhoto = () => {
   return (
-    <div className="w-28 h-28 mb-6 relative group cursor-pointer">
+    <div className="relative h-16 w-16 shrink-0 group sm:h-[72px] sm:w-[72px] lg:mb-6 lg:h-28 lg:w-28">
         {/* Offset Border Decoration */}
         <div className="absolute inset-0 border-2 border-retro-dark/20 translate-x-1 translate-y-1 transition-transform group-hover:translate-x-2 group-hover:translate-y-2 duration-500"></div>
 
@@ -13,6 +13,10 @@ export const ProfilePhoto = () => {
              <img
                 src={pic}
                 alt="Xiaochi Liu"
+                width={112}
+                height={112}
+                decoding="async"
+                fetchPriority="high"
                 className="w-full h-full object-cover relative z-10"
              />
 

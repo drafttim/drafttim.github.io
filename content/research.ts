@@ -7,7 +7,8 @@ interface ResearchContent {
   abstract: string;
   keywords: string;
   download: string;
-  viewSource: string;
+  viewArxiv: string;
+  viewDetails: string;
   status: string;
   authors: string;
   statusLabels: Record<Paper['status'], string>;
@@ -21,7 +22,8 @@ export const researchContent: Localized<ResearchContent> = {
     abstract: 'Abstract',
     keywords: 'Keywords',
     download: 'Download PDF',
-    viewSource: 'View Source',
+    viewArxiv: 'View on arXiv',
+    viewDetails: 'Read paper details',
     status: 'STATUS',
     authors: 'AUTHORS',
     statusLabels: {
@@ -37,7 +39,8 @@ export const researchContent: Localized<ResearchContent> = {
     abstract: '摘要',
     keywords: '关键词',
     download: '下载 PDF',
-    viewSource: '查看源',
+    viewArxiv: '查看 arXiv',
+    viewDetails: '查看论文详情',
     status: '状态',
     authors: '作者',
     statusLabels: {

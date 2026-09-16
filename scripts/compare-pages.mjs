@@ -10,12 +10,16 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const { PNG } = require('pngjs');
-const baselineDir = process.argv[2];
+const selfCheck = process.argv[2] === '--self-check';
+// Opt-in deterministic fallback-font coverage for offline environments. This
+// affects both builds equally and never changes DOM/pixel comparison tolerances.
+const blockFonts = process.env.VISUAL_BLOCK_FONTS === '1';
 const candidateDir = process.argv[3] || 'dist';
-if (!baselineDir) throw new Error('Usage: node scripts/compare-pages.mjs <baseline-build> [candidate-build]');
+const baselineDir = selfCheck ? candidateDir : process.argv[2];
+if (!baselineDir) throw new Error('Usage: node scripts/compare-pages.mjs <baseline-build> [candidate-build] | --self-check [build]');
 const outputDir = path.resolve('node_modules/.cache/visual-comparison');
 await mkdir(outputDir, { recursive: true });
-const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.jpg': 'image/jpeg', '.png': 'image/png', '.mp4': 'video/mp4' };
+const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.mp4': 'video/mp4' };
 async function serve(directory) {
   const root = path.resolve(directory);
   await stat(path.join(root, 'index.html'));
@@ -43,8 +47,9 @@ const maxDiffPixels = 10;
 let comparisons = 0;
 async function openPage(url, viewport) {
   const context = await browser.newContext({ viewport, permissions: ['clipboard-read', 'clipboard-write'] });
-  await context.route(/^https:\/\/(cdn\.tailwindcss\.com|fonts\.googleapis\.com|fonts\.gstatic\.com|www\.transparenttextures\.com)\//, async route => {
+  await context.route(/^https:\/\/(cdn\.tailwindcss\.com|fonts\.googleapis\.com|fonts\.gstatic\.com|(?:www\.)?transparenttextures\.com)\//, async route => {
     const key = route.request().url();
+    if (blockFonts && /^https:\/\/fonts\.(googleapis|gstatic)\.com\//.test(key)) { await route.abort(); return; }
     if (!cache.has(key)) cache.set(key, (async () => {
       const file = path.join(cacheDir, createHash('sha256').update(key).digest('hex') + '.json');
       try { const saved = JSON.parse(await readFile(file, 'utf8')); return { ...saved, body: Buffer.from(saved.body, 'base64') }; } catch {}
@@ -87,6 +92,8 @@ async function settle(page, duration = 1000) {
 async function capture(page, preserveHoverAnimation = false) {
   await page.evaluate(async () => {
     for (const video of document.querySelectorAll('video')) {
+      // Keep explicitly lazy videos unloaded, matching the production detail view.
+      if (video.preload === 'none') continue;
       video.preload = 'auto';
       if (video.readyState < 4) await new Promise((resolve, reject) => {
         video.addEventListener('canplaythrough', resolve, { once: true });
@@ -104,7 +111,9 @@ async function capture(page, preserveHoverAnimation = false) {
   await page.screenshot(options);
   await new Promise(resolve => setTimeout(resolve, 150));
   const screenshot = await page.screenshot(options);
-  const dom = await page.locator('#root').evaluate(root => [...root.querySelectorAll('*')].filter(el => el.tagName !== 'STYLE').map(el => ({
+  // Native dialogs are React portals directly under body and must remain part of
+  // the exact DOM comparison, including their hidden and open states.
+  const dom = await page.evaluate(() => [...document.querySelectorAll('#root, #root *, body > dialog, body > dialog *')].filter(el => el.tagName !== 'STYLE').map(el => ({
     tag: el.tagName,
     attributes: [...el.attributes].filter(a => a.name !== 'style').map(a => [a.name, a.name === 'class' ? a.value.replace(/\s+/g, ' ').trim() : a.value]).sort((a,b) => a[0].localeCompare(b[0])),
     text: [...el.childNodes].filter(n => n.nodeType === Node.TEXT_NODE).map(n => n.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean)
@@ -140,14 +149,17 @@ async function compare(pages, label) {
 }
 async function both(pages, action) { await Promise.all(pages.map(action)); }
 async function clickCard(page, index) {
-  const card = page.locator('main .cursor-pointer').nth(index);
+  const detailButtons = page.locator('main button[aria-haspopup="dialog"]');
+  const card = (await detailButtons.count() ? detailButtons : page.locator('main .cursor-pointer')).nth(index);
   await card.scrollIntoViewIfNeeded();
   await settle(page);
   await card.click({ force: true });
   await settle(page);
 }
 async function closeModal(page) {
-  await page.locator('button').filter({ has: page.locator('svg.lucide-x') }).click({ force: true });
+  const nativeClose = page.locator('dialog[open] button').filter({ has: page.locator('svg.lucide-x') });
+  const close = await nativeClose.count() ? nativeClose : page.locator('button').filter({ has: page.locator('svg.lucide-x') });
+  await close.click({ force: true });
   await settle(page);
 }
 try {
@@ -155,14 +167,21 @@ try {
     const pages = [];
     for (const site of sites) pages.push(await openPage(site.url, viewport));
     for (const language of (process.env.VISUAL_LANGUAGE ? [process.env.VISUAL_LANGUAGE] : ['zh', 'en'])) {
-      if (language === 'en') await both(pages, async p => { await p.getByRole('button', { name: 'EN', exact: true }).click({ force: true }); await settle(p); });
+      if (language === 'en') await both(pages, async p => { await p.getByRole('button', { name: /^(EN|Switch to English)$/ }).click({ force: true }); await settle(p); });
       const prefix = `${viewport.width}-${language}`;
       for (const [index, section] of ['overview', 'research', 'projects', 'contact'].entries()) {
-        if (index !== 0 || language === 'en') await both(pages, async p => { await p.locator('nav button').nth(index).click({ force: true }); await settle(p); await p.evaluate(() => scrollTo(0, 0)); await settle(p); });
+        if (index !== 0 || language === 'en') await both(pages, async p => {
+          const link = p.locator(`nav a[href="#${section}"]`);
+          await (await link.count() ? link : p.locator('nav button').nth(index)).click({ force: true });
+          await settle(p); await p.evaluate(() => scrollTo(0, 0)); await settle(p);
+        });
         await compare(pages, `${prefix}-${section}`);
         if (section === 'overview') {
           await both(pages, async p => {
-            await p.locator('aside .cursor-pointer').first().hover();
+            const avatar = p.locator('aside img[alt="Xiaochi Liu"]');
+            // The photo's decorative layers deliberately cover the base image.
+            // Hover its coordinates so all layers share the same group state.
+            await (await avatar.count() ? avatar.first() : p.locator('aside .cursor-pointer').first()).hover({ force: true });
             await new Promise(resolve => setTimeout(resolve, 600));
             await p.evaluate(() => {
               for (const animation of document.getAnimations()) {
@@ -191,7 +210,7 @@ try {
         } else {
           await both(pages, async p => { await p.getByRole('button', { name: /xiaochiliu@mail.bnu.edu.cn/ }).click({ force: true }); await settle(p, 500); assert.equal(await p.evaluate(() => navigator.clipboard.readText()), 'xiaochiliu@mail.bnu.edu.cn'); });
           await compare(pages, `${prefix}-contact-copied`);
-          await both(pages, async p => { await settle(p, 2000); assert.equal(await p.getByText('COPIED', { exact: true }).count(), 0); await clickCard(p, 0); });
+          await both(pages, async p => { await settle(p, 3200); assert.equal(await p.getByText(/^(COPIED|Copied|已复制)$/).count(), 0); await clickCard(p, 0); });
           await compare(pages, `${prefix}-contact-qr`);
           await both(pages, closeModal);
         }
@@ -203,6 +222,6 @@ try {
   await browser.close();
   await Promise.all(sites.map(({ server }) => new Promise(resolve => server.close(resolve))));
 }
-await writeFile(path.join(outputDir, 'report.json'), JSON.stringify({ comparisons, pixelThreshold, maxDiffPixels, renderingNoise, failures }, null, 2));
+await writeFile(path.join(outputDir, 'report.json'), JSON.stringify({ comparisons, selfCheck, blockFonts, pixelThreshold, maxDiffPixels, renderingNoise, failures }, null, 2));
 assert.deepEqual(failures, [], `Visual regression failed. Artifacts: ${outputDir}`);
 console.log(`${comparisons} comparisons passed with identical DOM and pixel differences within the documented anti-alias tolerance.`);

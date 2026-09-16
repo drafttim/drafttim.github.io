@@ -1,6 +1,5 @@
 import type React from 'react';
 import { ArrowRight, Mail } from 'lucide-react';
-import { motion } from 'framer-motion';
 import { overviewContent } from '../../content/overview';
 import type { Language, SectionId } from '../../types';
 
@@ -13,65 +12,36 @@ export const OverviewHero: React.FC<OverviewHeroProps> = ({ language, onNavigate
   const t = overviewContent[language];
 
   return (
-      <motion.section
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.6, ease: "easeOut" }}
-        className="relative space-y-8"
-      >
-        {/* Decorative background tape */}
-        <div className="absolute top-10 -right-10 w-48 h-12 bg-retro-surface/50 border-t border-b border-retro-border/30 -rotate-3 pointer-events-none" />
+    <section className="relative space-y-5 sm:space-y-6" aria-labelledby="overview-title">
+      <div aria-hidden="true" className="pointer-events-none absolute right-0 top-10 h-10 w-32 -rotate-3 border-y border-retro-border/30 bg-retro-surface/50 sm:w-48" />
 
-        <div className="space-y-4 relative z-10">
-            <div className="inline-flex items-center gap-3">
-                <span className="w-2 h-2 bg-retro-accent rounded-full animate-pulse"></span>
-                <span className="font-mono text-xs text-retro-accent font-bold uppercase tracking-widest">
-                    {t.available}
-                </span>
-            </div>
-
-            <h2 className="text-5xl md:text-7xl font-bold uppercase leading-[0.9] tracking-tight text-retro-dark">
-              <motion.span
-                className="inline-block"
-                animate={{ skewX: [0, -10, 0, 0] }}
-                transition={{ duration: 4, repeat: Infinity, repeatDelay: 5 }}
-              >
-                  {t.optimizing}
-              </motion.span>
-              <br/>
-              <span className="text-retro-dim/80 ml-8 md:ml-16 relative">
-                 {t.complexity}.
-                 {/* Blinking Block Cursor */}
-                 <motion.span
-                    animate={{ opacity: [1, 0] }}
-                    transition={{ duration: 0.8, repeat: Infinity }}
-                    className="absolute -right-8 bottom-2 w-4 h-12 bg-retro-accent inline-block"
-                 />
-              </span>
-            </h2>
+      <div className="relative z-10 space-y-4">
+        <div className="inline-flex items-center gap-2.5">
+          <span aria-hidden="true" className="h-2 w-2 rounded-full bg-retro-accent" />
+          <span className="font-mono text-xs font-bold uppercase tracking-widest text-retro-ink">{t.available}</span>
         </div>
 
-        <p className="text-xl md:text-2xl leading-relaxed font-light text-retro-dark/80 max-w-2xl border-l border-retro-border pl-6 py-2">
-          {t.introduction}
-        </p>
+        <h2 id="overview-title" tabIndex={-1} className={`font-bold uppercase leading-[1.06] tracking-tight text-retro-dark ${language === 'en' ? 'text-[30px] min-[360px]:text-[36px] min-[390px]:text-[40px] sm:text-[60px] xl:text-[72px]' : 'text-[44px] sm:text-[64px] xl:text-[72px]'}`}>
+          <span className="block">{t.optimizing}</span>
+          <span className="ml-4 block text-retro-dim sm:ml-8">
+            {t.complexity}.<span aria-hidden="true" className="soft-cursor ml-2 inline-block h-[0.65em] w-[0.17em] bg-retro-accent align-baseline" />
+          </span>
+        </h2>
+      </div>
 
-        <div className="flex flex-wrap gap-6 pt-4">
-            <button
-                onClick={() => onNavigate('research')}
-                className="group relative bg-retro-dark text-white px-8 py-4 font-mono text-sm font-bold uppercase tracking-wider overflow-hidden"
-            >
-                <span className="relative z-10 flex items-center gap-2">{t.readPapers} <ArrowRight size={16}/></span>
-                <div className="absolute inset-0 bg-retro-accent translate-y-full group-hover:translate-y-0 transition-transform duration-300" />
-            </button>
+      <div className="relative max-w-2xl space-y-3 border-l-2 border-retro-border pl-4 text-base leading-relaxed text-retro-dark sm:pl-5 sm:text-lg">
+        <p>{t.introduction}</p>
+        <p>{t.researchSummary}</p>
+      </div>
 
-            <button
-                onClick={() => onNavigate('contact')}
-                className="group relative border border-retro-dark text-retro-dark px-8 py-4 font-mono text-sm font-bold uppercase tracking-wider overflow-hidden hover:text-white transition-colors"
-            >
-                <span className="relative z-10 flex items-center gap-2">{t.contactMe} <Mail size={16}/></span>
-                <div className="absolute inset-0 bg-retro-dark translate-y-full group-hover:translate-y-0 transition-transform duration-300" />
-            </button>
-        </div>
-      </motion.section>
+      <div className="flex flex-wrap gap-3 pt-1 sm:gap-4">
+        <button type="button" onClick={() => onNavigate('research')} className="action-primary">
+          {t.readPapers}<ArrowRight size={16} aria-hidden="true" />
+        </button>
+        <button type="button" onClick={() => onNavigate('contact')} className="action-secondary">
+          {t.contactMe}<Mail size={16} aria-hidden="true" />
+        </button>
+      </div>
+    </section>
   );
 };

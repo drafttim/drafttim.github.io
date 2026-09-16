@@ -1,0 +1,76 @@
+.retro-dialog {
+  position: fixed;
+  inset: 0;
+  width: calc(100% - 32px);
+  max-width: 40rem;
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  overflow: visible;
+  color: #2a2a2a;
+  background: #fff;
+  border: 1px solid #b0ada5;
+  box-shadow: 8px 8px 0 #e6e2d6;
+}
+.retro-dialog--sm { max-width: 25rem; }
+.retro-dialog--lg { max-width: 52rem; }
+.retro-dialog:not([open]) { display: none; }
+.retro-dialog::backdrop {
+  background: rgb(42 42 42 / 35%);
+  backdrop-filter: blur(3px);
+  animation: dialog-backdrop-in 300ms ease-out both;
+}
+.retro-dialog[data-state="closing"]::backdrop {
+  animation-name: dialog-backdrop-out;
+}
+@keyframes dialog-backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes dialog-backdrop-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+.retro-dialog__body {
+  position: relative;
+  z-index: 0;
+  max-height: calc(100dvh - 34px);
+  padding: 3.5rem 1.25rem 1.5rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+}
+.retro-dialog__tape {
+  position: absolute;
+  z-index: 1;
+  top: -0.5rem;
+  left: 1.5rem;
+  width: 7rem;
+  height: 1.4rem;
+  pointer-events: none;
+  transform: rotate(-3deg);
+  background: rgb(232 229 216 / 90%);
+  border-inline: 1px solid #d6d2c4;
+  box-shadow: 0 1px 2px rgb(42 42 42 / 8%);
+}
+.retro-dialog__close {
+  position: absolute;
+  z-index: 2;
+  top: 0.4rem;
+  right: 0.4rem;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: #2a2a2a;
+  background: #fff;
+  border: 1px solid transparent;
+}
+.retro-dialog__close:hover { background: #e6e2d6; border-color: #b0ada5; }
+.retro-dialog__close:focus-visible { outline: 2px solid #475c7a; outline-offset: 2px; }
+@media (min-width: 640px) {
+  .retro-dialog__body { padding: 3.5rem 2rem 2rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .retro-dialog::backdrop { animation: none; }
+}

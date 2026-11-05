@@ -12,9 +12,6 @@ dist
 dist-ssr
 *.local
 
-# Keep the local README out of GitHub
-/README.md
-
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

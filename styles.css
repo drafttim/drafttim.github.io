@@ -8,10 +8,13 @@
   ::selection { @apply bg-retro-accent text-retro-dark; }
   button, a { -webkit-tap-highlight-color: transparent; }
   button { touch-action: manipulation; }
-  :where(button, a, [tabindex]):focus-visible {
-    outline: 2px solid #A44729;
-    outline-offset: 4px;
+  :focus { outline: none; }
+  :where(button, a, summary, [tabindex]:not([tabindex="-1"])):focus-visible {
+    text-decoration-line: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
   }
+  :where(input, select, textarea):focus-visible { background-color: #f0ede3; }
   :where(h1, h2, h3, p) { overflow-wrap: break-word; }
   ::-webkit-scrollbar { width: 8px; height: 8px; }
   ::-webkit-scrollbar-track { background: #E6E2D6; }
@@ -36,7 +39,6 @@
   .action-secondary { @apply border-retro-border bg-transparent text-retro-dark hover:border-retro-dark hover:bg-retro-surface; }
   .detail-link { @apply inline-flex min-h-11 items-center gap-2 font-mono text-xs font-bold text-retro-ink underline-offset-4 hover:underline; }
   .expandable-card { cursor: pointer; }
-  .expandable-card:has([data-card-trigger]:focus-visible) { outline: 2px solid #A44729; outline-offset: 4px; }
   .skip-link { @apply fixed left-4 top-4 z-[200] -translate-y-32 bg-retro-dark px-5 py-3 text-white focus:translate-y-0; }
   .paper-texture { background-image: radial-gradient(#2a2a2a18 0.5px, transparent 0.5px); background-size: 5px 5px; }
 }

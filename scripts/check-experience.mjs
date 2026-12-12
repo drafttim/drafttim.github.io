@@ -504,25 +504,30 @@ try {
     });
     const bar = await visibleStroke();
     assert.ok(bar.height > bar.width && !bar.closed);
-    const opacity = await caret.evaluate(element => {
-      const [blink] = element.getAnimations();
+    const sampleBlink = () => caret.evaluate(element => {
+      const blink = element.getAnimations().find(a => a.animationName === 'caret-blink');
       blink.pause();
-      const { duration } = blink.effect.getTiming();
-      return [0, .55, 1].map(phase => {
-        blink.currentTime = phase * duration;
+      const { delay, duration } = blink.effect.getTiming();
+      return [0, .25, .49, .51, .75, .99, 1.01, 1.75].map(phase => {
+        blink.currentTime = delay + phase * duration;
         return Number(getComputedStyle(element).opacity);
       });
     });
-    assert.ok(opacity[0] > opacity[1] && opacity[2] === opacity[0]);
+    // Flip while the cursor is off. The entire morph must be visible.
+    const expectedBlink = [1, 1, 1, 0, 0, 0, 1, 0];
+    assert.deepEqual(await sampleBlink(), expectedBlink);
     const copy = await page.locator('.hero-summary p').allTextContents();
     await player.click();
+    assert.equal(await caret.evaluate(el => getComputedStyle(el).opacity), '1');
     const loop = await visibleStroke();
     assert.ok(loop.closed && loop.aboveCaret && loop.width < bar.width);
     assert.ok(await caret.evaluate(el => !el.getAnimations().length && getComputedStyle(el).opacity === '1'));
     assert.deepEqual(await page.locator('.hero-summary p').allTextContents(), copy);
     await player.click();
-    await page.waitForFunction(() => document.querySelector('.caret').getAnimations().some(a => a.playState === 'running'));
+    await page.waitForFunction(() => document.querySelector('.caret').getAnimations()
+      .some(a => a.animationName === 'caret-blink' && a.playState === 'running'));
     assert.deepEqual(await visibleStroke(), bar);
+    assert.deepEqual(await sampleBlink(), expectedBlink);
   }));
 
   await test('Tape: flip, focus, featured tracks and stickers', () => withPage({}, async page => {

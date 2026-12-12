@@ -161,9 +161,13 @@ const sectionStates = {
   Research: [{ selectedId: null }, { selectedId: 0 }],
   Projects: [{ selectedId: null }, { selectedId: 0 }, { selectedId: 1 }],
 };
+const appState = (loaded, activeSection, language, bootSequence = false) => ({
+  activeSection, language,
+  ...(loaded.stateNames.get(files.App)?.has('bootSequence') ? { bootSequence } : {}),
+});
 compare('App/default', 'App');
 for (const language of ['en', 'zh']) {
-  compare(`App/boot/${language}`, 'App', {}, { [files.App]: { activeSection: 'overview', bootSequence: true, language } });
+  compare(`App/entry/${language}`, 'App', {}, loaded => ({ [files.App]: appState(loaded, 'overview', language, true) }));
   for (const activeSection of sections) {
     compare(`Layout/${activeSection}/${language}`, 'Layout', {
       activeSection, language, onNavigate() {}, onLanguageChange() {},
@@ -176,9 +180,9 @@ for (const language of ['en', 'zh']) {
       const label = `${name}/${language}/${JSON.stringify(state)}`;
       const overrides = { [files[name]]: state };
       compare(label, name, { language, onNavigate() {} }, overrides);
-      compare(`App/${label}`, 'App', {}, {
-        ...overrides, [files.App]: { activeSection: name.toLowerCase(), bootSequence: false, language },
-      });
+      compare(`App/${label}`, 'App', {}, loaded => ({
+        ...overrides, [files.App]: appState(loaded, name.toLowerCase(), language),
+      }));
     }
   }
   compare(`Contact/${language}/default`, 'Contact', { language });
@@ -193,9 +197,9 @@ for (const language of ['en', 'zh']) {
       const label = `Contact/${language}/${copyState}/qr-${showQR}`;
       compare(label, 'Contact', { language }, contactOverrides);
       compare(`App/${label}`, 'App', {}, loaded => ({
-        ...contactOverrides(loaded), [files.App]: { activeSection: 'contact', bootSequence: false, language },
+        ...contactOverrides(loaded), [files.App]: appState(loaded, 'contact', language),
       }));
     }
   }
 }
-console.log(`Markup parity passed: ${checks} scenarios against ${selfCheck ? 'current working tree (self-check)' : baseline.slice(0, 12)} (both languages, boot, all sections, modals and copy feedback).`);
+console.log(`Markup parity passed: ${checks} scenarios against ${selfCheck ? 'current working tree (self-check)' : baseline.slice(0, 12)} (both languages, entry, all sections, modals and copy feedback).`);

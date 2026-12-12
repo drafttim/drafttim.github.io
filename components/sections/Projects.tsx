@@ -5,6 +5,7 @@ import { projectList } from '../../data/projects';
 import { projectsContent } from '../../content/projects';
 import { Dialog } from '../ui/Dialog';
 import { ExpandableCard } from '../ui/ExpandableCard';
+import { useTape } from '../tape/TapeContext';
 
 interface ProjectsProps {
   language: Language;
@@ -12,6 +13,7 @@ interface ProjectsProps {
 
 export const Projects: React.FC<ProjectsProps> = ({ language }) => {
   const [selectedId, setSelectedId] = useState<number | null>(null);
+  const { collect } = useTape();
   const t = projectsContent[language];
   const selectedProject = selectedId === null ? null : projectList[selectedId];
 
@@ -22,43 +24,43 @@ export const Projects: React.FC<ProjectsProps> = ({ language }) => {
         <span className="section-kicker">{t.subtitle}</span>
       </header>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-7">
+      <div className="card-grid project-deck">
         {projectList.map((project, idx) => (
-          <ExpandableCard key={project.title.en} className="group relative bg-retro-surface p-1">
-            <div aria-hidden="true" className="absolute -top-1 -left-1 w-6 h-6 border-t-2 border-l-2 border-retro-dim/30" />
-            <div aria-hidden="true" className="absolute -bottom-1 -right-1 w-6 h-6 border-b-2 border-r-2 border-retro-dim/30" />
-
-            <div className="bg-[#FDFCF8] border border-retro-border p-5 sm:p-6 h-full flex flex-col relative z-10 transition-colors hover:border-retro-dark">
+          <ExpandableCard key={project.title.en} className="project-file">
+            <div className="flex h-full flex-col">
               <div className="flex justify-between items-start gap-3 mb-5">
-                <div aria-hidden="true" className="p-3 bg-retro-bg border border-retro-border">
-                  <Folder className="text-retro-dark" size={22} />
+                <div aria-hidden="true" className="p-3 bg-retro-bg border border-retro-border text-retro-ink">
+                  <Folder size={22} strokeWidth={1.65} />
                 </div>
                 <ProjectStatus project={project} language={language} />
               </div>
 
-              <h3 className="text-xl font-bold text-retro-dark mb-3 leading-snug [overflow-wrap:anywhere]">
+              <h3 className="mb-3 text-xl font-bold leading-snug tracking-tight text-retro-dark [overflow-wrap:anywhere] xl:text-2xl">
                 {project.title[language]}
               </h3>
-              <p className="text-retro-dark/90 leading-relaxed mb-6 flex-1">
+              <p className="mb-6 flex-1 leading-relaxed text-retro-dim">
                 {project.description[language]}
               </p>
 
-              <div className="space-y-5 pt-5 border-t border-retro-border">
+              <div className="space-y-5 border-t border-dashed border-retro-border pt-5">
                 <div className="flex flex-wrap gap-2">
                   {project.tech.map(tech => (
-                    <span key={tech} className="text-xs font-mono text-retro-dark/75 bg-retro-surface px-2 py-1 border border-retro-border/60 [overflow-wrap:anywhere]">
+                    <span key={tech} className="text-xs font-mono text-retro-dim bg-retro-bg px-2 py-1 border border-retro-border/60 [overflow-wrap:anywhere]">
                       {tech}
                     </span>
                   ))}
                 </div>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                   <button
                     type="button"
                     data-card-trigger
                     aria-haspopup="dialog"
                     aria-label={`${t.viewDetails}: ${project.title[language]}`}
                     className="action-primary"
-                    onClick={() => setSelectedId(idx)}
+                    onClick={() => {
+                      setSelectedId(idx);
+                      collect('projects');
+                    }}
                   >
                     {t.viewDetails}<ArrowUpRight aria-hidden="true" size={16} />
                   </button>
@@ -83,11 +85,7 @@ interface ProjectDetailsProps {
 }
 
 const ProjectStatus: React.FC<ProjectDetailsProps> = ({ project, language }) => (
-  <span className={`inline-block text-xs font-mono px-2 py-1 border self-start shrink-0 ${
-    project.status === 'Complete' ? 'border-green-800/20 text-green-800 bg-green-50' :
-    project.status === 'In Progress' ? 'border-yellow-700/20 text-yellow-800 bg-yellow-50' :
-    'border-gray-500/20 text-gray-600 bg-gray-50'
-  }`}>
+  <span className="status-label" data-status={project.status}>
     {projectsContent[language].statusLabels[project.status]}
   </span>
 );
@@ -117,6 +115,7 @@ const ProjectDetails: React.FC<ProjectDetailsProps> = ({ project, language }) =>
     <div className="space-y-7">
       <div className="border-b border-dashed border-retro-border pb-6 space-y-4">
         <ProjectStatus project={project} language={language} />
+        <img src={project.artwork} alt="" width={416} height={143} className="project-art" />
         <h3 className="text-2xl sm:text-3xl font-bold text-retro-dark leading-snug tracking-tight [overflow-wrap:anywhere]">
           {project.title[language]}
         </h3>
@@ -134,7 +133,6 @@ const ProjectDetails: React.FC<ProjectDetailsProps> = ({ project, language }) =>
           </div>
           <div className="aspect-video w-full bg-black overflow-hidden relative">
             <video controls playsInline preload="none" aria-label={`${project.title[language]} — ${t.liveDemo}`} className="w-full h-full object-contain" src={project.details.videoUrl} />
-            <div aria-hidden="true" className="absolute inset-0 pointer-events-none opacity-[0.06]" style={{ backgroundImage: 'repeating-linear-gradient(0deg, transparent, transparent 3px, #fff 3px, #fff 4px)' }} />
           </div>
         </div>
       )}

@@ -3,6 +3,13 @@ import type { Localized } from '../types';
 export interface OverviewContent {
   optimizing: string;
   complexity: string;
+  field: string;
+  focus: string;
+  featuredPaper: string;
+  featuredProjects: string;
+  viewPaper: string;
+  browseProjects: string;
+  milestones: string;
   academic: string;
   researchAreas: string;
   readPapers: string;
@@ -32,7 +39,14 @@ export interface OverviewContent {
 export const overviewContent: Localized<OverviewContent> = {
   en: {
     optimizing: 'Building',
-    complexity: 'and Optimization',
+    complexity: 'Optimization',
+    field: 'Statistics × LLM security',
+    focus: 'Algorithms & LLMs',
+    featuredPaper: 'Featured paper',
+    featuredProjects: 'Selected projects',
+    viewPaper: 'View paper',
+    browseProjects: 'Browse projects',
+    milestones: 'Academic Milestones',
     academic: 'Academic Status',
     researchAreas: 'Research Areas',
     readPapers: 'Read Papers',
@@ -61,6 +75,13 @@ export const overviewContent: Localized<OverviewContent> = {
   zh: {
     optimizing: '构建',
     complexity: '与优化',
+    field: '统计学 × 大模型安全',
+    focus: '算法与大模型',
+    featuredPaper: '代表论文',
+    featuredProjects: '代表项目',
+    viewPaper: '查看论文',
+    browseProjects: '浏览项目',
+    milestones: '学术历程',
     academic: '学术现状',
     researchAreas: '研究领域',
     readPapers: '阅读论文',

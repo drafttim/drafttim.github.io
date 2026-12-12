@@ -5,7 +5,7 @@ export const createOverviewCards = (t: OverviewContent) => {
     {
       id: 'academic',
       title: t.academic,
-      code: '01',
+      code: '03',
       content: (
         <>
            <div className="text-lg font-bold mb-1">{t.studentStatus}</div>
@@ -36,9 +36,10 @@ export const createOverviewCards = (t: OverviewContent) => {
     {
       id: 'research',
       title: t.researchAreas,
-      code: '02',
+      code: '04',
       content: (
          <ul className="space-y-2">
+            <li className="font-bold text-base">{t.focus}</li>
             <li className="flex items-baseline gap-2">
                 <span aria-hidden="true" className="h-1 w-1 shrink-0 bg-retro-accent"></span>
                 {t.approximationAlgorithms}

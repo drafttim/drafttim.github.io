@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-28 -28 56 56">
+  <circle r="26.8" fill="none" stroke="#978f83" stroke-width=".9"/>
+  <circle r="23.2" fill="#f3ede4" stroke="#b0a89c" stroke-width="1"/>
+   <defs><g id="tooth"><path d="M-2 -26a1.6 1.6 0 0 0 3 0" stroke="#645d54" stroke-width="1" fill="none"/>
+    <path d="M-6 -22.6 A23.3 23.3 0 0 1 6 -22.6L5.1 -14.4H-5.1Z" fill="#e6ddd2"/>
+    <path d="M-5.3 -21.6l1.1 7.7h8.4l1.1 -7.7" stroke-width="1.4" stroke="#8e857a" fill="none"/>
+    <path d="M-3.8 -21v5.4h7.6" stroke="#fefdfc" stroke-width="1.1" fill="none"/>
+    <path d="M7 -19.8 Q10.9 -18.7 14 -15.4L12.2 -12Q9 -15 6.8 -15.1Z" stroke="#282522" stroke-width=".7" fill="#36322e"/>
+    <circle cx="12.4" cy="-21.5" r="1.1" fill="#958d82"/>
+   </g></defs>
+  <use href="#tooth" transform="rotate(16)"/>
+  <use href="#tooth" transform="rotate(76)"/>
+  <use href="#tooth" transform="rotate(136)"/>
+  <use href="#tooth" transform="rotate(196)"/>
+  <use href="#tooth" transform="rotate(256)"/>
+  <use href="#tooth" transform="rotate(316)"/>
+  <circle r="11.5" stroke="#d2cabf" stroke-width=".9" fill="#f4efe7" stroke-dasharray="1.7 2.1"/>
+</svg>

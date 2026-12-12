@@ -26,7 +26,11 @@ function focusContent() {
   if (!heading) return;
   heading.setAttribute('tabindex', '-1');
   heading.focus({ preventScroll: true });
-  heading.scrollIntoView({ block: 'start', behavior: 'auto' });
+  if (heading.getBoundingClientRect().bottom + window.scrollY <= window.innerHeight) {
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  } else {
+    heading.scrollIntoView({ block: 'start', behavior: 'auto' });
+  }
 }
 
 export default function App() {
@@ -88,7 +92,7 @@ export default function App() {
         <Layout activeSection={activeSection} onNavigate={navigate} language={language} onLanguageChange={setLanguage}>
           <motion.div
             key={activeSection}
-            initial={reduceMotion ? false : { opacity: 0, y: 6 }}
+            initial={reduceMotion || navigationRequest === 0 ? false : { opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: reduceMotion ? 0 : 0.2, ease: 'easeOut' }}
           >

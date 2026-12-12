@@ -1,8 +1,13 @@
 import type { Project } from '../types';
 import demoMp4 from '../components/src/assets/demo.mp4';
+import wave from '../components/tape/art/01-Wave.svg';
+import pulse from '../components/tape/art/02-Pulse.svg';
 
 export const projectList: Project[] = [
   {
+    shortName: "SOFT-Cauchy",
+    topic: { zh: "水印检测", en: "Watermark detection" },
+    artwork: wave,
     title: {
       en: "SOFT-Cauchy Watermark Detection",
       zh: "水印识别 SOFT-Cauchy"
@@ -40,6 +45,9 @@ export const projectList: Project[] = [
     }
   },
   {
+    shortName: "CardioSentinel",
+    topic: { zh: "多模态心脏数据", en: "Cardiac data" },
+    artwork: pulse,
     title: {
       en: "CardioSentinel",
       zh: "心鉴 CardioSentinel"

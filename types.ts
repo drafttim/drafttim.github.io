@@ -12,15 +12,28 @@ export interface Paper {
   conference: string;
   year: number;
   abstract: string;
+  summary?: Localized;
   tags: string[];
   authors: string[];
   status: 'Published' | 'Pre-print' | 'Submitted';
   pdfUrl?: string;
   sourceUrl?: string;
+  publication?: {
+    journal: string;
+    volume: string;
+    issue: string;
+    article: string;
+    doi: string;
+    equalContributors: string[];
+    exampleUrl?: string;
+  };
 }
 
 export interface Project {
   title: Localized;
+  shortName: string;
+  topic: Localized;
+  artwork: string;
   description: Localized;
   tech: string[];
   status: 'Complete' | 'In Progress' | 'Archived';

@@ -4,6 +4,7 @@ import { ArrowUpRight } from 'lucide-react';
 import type { SectionId, Language } from '../../types';
 import { overviewContent } from '../../content/overview';
 import { InfoCard } from '../overview/InfoCard';
+import { FeaturedCards } from '../overview/FeaturedCards';
 import { OverviewHero } from '../overview/OverviewHero';
 import { OverviewActivity } from '../overview/OverviewActivity';
 import { createOverviewCards } from '../overview/overviewCards';
@@ -21,10 +22,11 @@ export const Overview: React.FC<OverviewProps> = ({ onNavigate, language }) => {
   const selectedCard = cardData.find(card => card.id === selectedId);
 
   return (
-    <div className="relative space-y-10 sm:space-y-12">
+    <div className="overview">
       <OverviewHero language={language} onNavigate={onNavigate} />
+      <FeaturedCards language={language} onNavigate={onNavigate} />
 
-      <div className="grid grid-cols-1 gap-5 border-t-2 border-retro-border/40 pt-8 md:grid-cols-2 md:gap-6">
+      <div className="card-grid">
         {cardData.map(card => (
           <InfoCard key={card.id} title={card.title} code={card.code}>
             <div className="flex-1">{card.content}</div>
@@ -34,7 +36,7 @@ export const Overview: React.FC<OverviewProps> = ({ onNavigate, language }) => {
               onClick={() => setSelectedId(card.id)}
               aria-label={`${t.viewDetails}: ${card.title}`}
               aria-haspopup="dialog"
-              className="action-secondary mt-6 w-full justify-between"
+              className="card-link mt-6 w-full"
             >
               <span>{t.viewDetails}</span>
               <ArrowUpRight size={16} aria-hidden="true" />

@@ -47,19 +47,17 @@ export const Contact = ({ language }: ContactProps) => {
   const copyStatus = copyState === 'copied' ? t.copied : copyState === 'pending' ? t.copying : t.copyEmail;
 
   return (
-    <div className="space-y-8 max-w-4xl relative min-h-[50vh]">
-      <header className="flex flex-col sm:flex-row sm:justify-between sm:items-end gap-4 border-b-2 border-retro-dark pb-4">
-        <div className="min-w-0">
-          <h2 className="text-3xl font-bold uppercase tracking-tight break-words">{t.title}</h2>
-          <p className="font-mono text-xs text-retro-dark mt-2">{t.subtitle}</p>
-        </div>
+    <div className="space-y-8 relative">
+      <header className="section-heading contact-heading">
+        <h2 className="section-title">{t.title}</h2>
+        <span className="section-kicker">{t.subtitle}</span>
         <StatusWidget language={language} />
       </header>
 
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-8 pt-2">
+      <div className="card-grid contact-grid">
         <div className="min-w-0 space-y-4">
           <IdentityCard language={language} />
-          <button type="button" onClick={() => setShowQR(true)} className="action-secondary w-full justify-center" aria-haspopup="dialog">
+          <button type="button" onClick={() => setShowQR(true)} className="action-primary w-full justify-center" aria-haspopup="dialog">
             <QrCode size={17} aria-hidden="true" />
             {t.openQR}
           </button>
@@ -79,14 +77,14 @@ export const Contact = ({ language }: ContactProps) => {
             isCopied={copyState === 'copied'}
             ariaLabel={t.copyEmail + ': ' + email}
           />
-          <div className="min-h-6 text-sm leading-relaxed text-retro-dark" role="status" aria-live="polite" aria-atomic="true">
+          <div className="contact-feedback text-sm leading-relaxed text-retro-ink" role="status" aria-live="polite" aria-atomic="true">
             {copyState === 'copied' && t.copySuccess}
             {copyState === 'failed' && t.copyFailure}
           </div>
           {copyState === 'failed' && (
             <label className="block text-xs font-mono text-retro-dark">
               {t.manualEmail}
-              <input type="text" readOnly value={email} onFocus={event => event.currentTarget.select()} className="mt-2 w-full min-w-0 min-h-11 border border-retro-border bg-white px-3 text-sm text-retro-dark select-all" />
+              <input type="text" readOnly value={email} onFocus={event => event.currentTarget.select()} className="mt-2 w-full min-w-0 min-h-11 border border-retro-border bg-retro-paper px-3 text-sm text-retro-dark select-all" />
             </label>
           )}
           <ContactLink icon={<Github size={18} aria-hidden="true" />} label={t.repository} value="github.com/drafttim" href="https://github.com/drafttim" status={t.public} />

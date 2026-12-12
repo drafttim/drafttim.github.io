@@ -216,7 +216,7 @@ try {
           assert.deepEqual(tinyControls, [], 'Main touch targets should be at least 44px tall');
           if (width === 390 && section === 'overview') {
             await page.evaluate(() => scrollTo(0, 0));
-            const ctasFit = await page.locator('main button').evaluateAll(buttons => buttons.slice(0, 2).every(button => button.getBoundingClientRect().bottom <= innerHeight));
+            const ctasFit = await page.locator('.hero-actions button').evaluateAll(buttons => buttons.length === 2 && buttons.every(button => button.getBoundingClientRect().bottom <= innerHeight));
             assert.ok(ctasFit, '390px opening viewport should include hero introduction and main actions');
             await screenshot(page, `${language}-${width}-${section}-first-screen`, false);
           }
@@ -432,29 +432,195 @@ try {
     }
   }
 
-  await test('Startup completes within 800ms and runs only once per session', () => withPage({ reducedMotion: 'no-preference' }, async page => {
+  await test('Direct entry and reload show the overview within 800ms', () => withPage({ reducedMotion: 'no-preference' }, async page => {
     await page.clock.install({ time: new Date('2026-09-15T00:00:00Z') });
     await page.clock.pauseAt(new Date('2026-09-15T00:00:01Z'));
-    await page.goto(origin, { waitUntil: 'load' });
-    const startup = page.getByRole('region', { name: '启动画面', exact: true });
-    await startup.waitFor({ state: 'visible' });
-    await page.clock.runFor(800);
-    await startup.waitFor({ state: 'hidden' });
-    assert.equal(await page.evaluate(() => sessionStorage.getItem('portfolio.booted')), '1');
-    await page.reload();
-    assert.equal(await startup.count(), 0, 'The same tab session must skip startup after reload');
-    await page.locator('main h2').first().waitFor({ state: 'attached' });
+    for (const reload of [false, true]) {
+      if (reload) await page.reload();
+      else await page.goto(origin, { waitUntil: 'load' });
+      await page.clock.runFor(800);
+      assert.equal(await page.getByRole('region', { name: '启动画面' }).count(), 0);
+      await assertSection(page, 'overview');
+      assert.ok(await page.locator('.hero-actions').evaluate(element => {
+        for (let node = element; node; node = node.parentElement) {
+          if (Number(getComputedStyle(node).opacity) < 1 || node.inert) return false;
+        }
+        return true;
+      }), 'Main actions should be ready without a boot overlay');
+    }
   }));
 
-  await test('Startup has a keyboard-operable skip action', () => withPage({ reducedMotion: 'no-preference' }, async page => {
-    await page.clock.install({ time: new Date('2026-09-15T00:00:00Z') });
-    await page.clock.pauseAt(new Date('2026-09-15T00:00:01Z'));
-    await page.goto(origin, { waitUntil: 'load' });
-    const skip = page.getByRole('button', { name: /跳过启动/ });
-    await skip.focus();
+  await test('The first keyboard action skips navigation and focuses the main heading', () => withPage({ reducedMotion: 'no-preference' }, async page => {
+    await visit(page);
+    await page.keyboard.press('Tab');
+    assert.ok(await page.getByRole('link', { name: '跳到正文' }).evaluate(link => link === document.activeElement));
     await page.keyboard.press('Enter');
-    await page.getByRole('region', { name: '启动画面', exact: true }).waitFor({ state: 'hidden' });
-    assert.equal(await page.evaluate(() => sessionStorage.getItem('portfolio.booted')), '1');
+    await page.waitForFunction(() => document.activeElement === document.querySelector('main h2'));
+    await assertSection(page, 'overview');
+  }));
+
+  await test('Portrait: hover plays the original one-shot effects and leaving allows a replay', () => withPage({ reducedMotion: 'no-preference' }, async page => {
+    await visit(page);
+    const portrait = page.locator('.profile-photo');
+    const layers = portrait.locator('.profile-frame span');
+    const opacities = () => layers.evaluateAll(nodes => nodes.map(node => Number(getComputedStyle(node).opacity)));
+    const idle = await opacities();
+    assert.deepEqual(idle, [0, 0, 0, 0]);
+    for (let attempt = 0; attempt < 2; attempt++) {
+      await portrait.hover();
+      await layers.evaluateAll(nodes => nodes.forEach(node => {
+        const [animation] = node.getAnimations();
+        animation.pause();
+        animation.currentTime = 50;
+      }));
+      assert.ok((await opacities()).every(value => value > 0));
+      await layers.evaluateAll(nodes => nodes.forEach(node => node.getAnimations()[0].finish()));
+      assert.deepEqual(await opacities(), idle);
+      await page.mouse.move(0, 0);
+    }
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await portrait.hover();
+    assert.equal(await portrait.evaluate(node => node.getAnimations({ subtree: true }).length), 0);
+    assert.deepEqual(await opacities(), idle);
+  }));
+
+  await test('Tape: the blinking caret becomes a thinner loop and returns on the next flip', () => withPage({ reducedMotion: 'no-preference' }, async page => {
+    await visit(page);
+    const player = page.locator('.tape-player');
+    const caret = page.locator('.title-cursor path');
+    const visibleStroke = () => caret.evaluate(async path => {
+      await Promise.all(path.getAnimations().filter(a => a instanceof CSSTransition).map(a => a.finished));
+      const style = getComputedStyle(path);
+      const start = -parseFloat(style.strokeDashoffset);
+      const end = start + parseFloat(style.strokeDasharray);
+      const from = path.getPointAtLength(start);
+      const to = path.getPointAtLength(end);
+      return {
+        width: parseFloat(style.strokeWidth),
+        height: from.y - to.y,
+        closed: Math.hypot(from.x - to.x, from.y - to.y) < 1,
+        aboveCaret: from.y < 0 && to.y < 0,
+      };
+    });
+    const bar = await visibleStroke();
+    assert.ok(bar.height > bar.width && !bar.closed);
+    const opacity = await caret.evaluate(element => {
+      const [blink] = element.getAnimations();
+      blink.pause();
+      const { duration } = blink.effect.getTiming();
+      return [0, .55, 1].map(phase => {
+        blink.currentTime = phase * duration;
+        return Number(getComputedStyle(element).opacity);
+      });
+    });
+    assert.ok(opacity[0] > opacity[1] && opacity[2] === opacity[0]);
+    const copy = await page.locator('.hero-summary p').allTextContents();
+    await player.click();
+    const loop = await visibleStroke();
+    assert.ok(loop.closed && loop.aboveCaret && loop.width < bar.width);
+    assert.ok(await caret.evaluate(el => !el.getAnimations().length && getComputedStyle(el).opacity === '1'));
+    assert.deepEqual(await page.locator('.hero-summary p').allTextContents(), copy);
+    await player.click();
+    await page.waitForFunction(() => document.querySelector('.caret').getAnimations().some(a => a.playState === 'running'));
+    assert.deepEqual(await visibleStroke(), bar);
+  }));
+
+  await test('Tape: flip, focus, featured tracks and stickers', () => withPage({}, async page => {
+    await visit(page);
+    const player = page.locator('.tape-player');
+    const heading = await page.locator('.hero-summary').innerText();
+    const papers = page.locator('.featured-card[data-track="research"]');
+    const projects = page.locator('.featured-card[data-track="projects"]');
+    await papers.hover();
+    assert.equal(await player.getAttribute('data-cue'), 'research');
+    await projects.hover();
+    assert.equal(await player.getAttribute('data-cue'), 'projects');
+    assert.equal(await player.getAttribute('data-side'), 'a');
+    await player.click();
+    assert.equal(await player.getAttribute('data-side'), 'b');
+    assert.equal(await page.locator('.hero-summary').innerText(), heading);
+    assert.equal(await page.locator('.caret').evaluate(node => getComputedStyle(node).opacity), '1');
+    await page.keyboard.press('Enter');
+    assert.equal(await player.getAttribute('data-side'), 'a');
+    for (const [target, section, number] of [[papers, 'research', '01'], [projects, 'projects', '02']]) {
+      await target.click();
+      await assertSection(page, section);
+      await page.locator('[data-card-trigger]').first().click();
+      await assertDialogOpen(page);
+      await page.keyboard.press('Escape');
+      await page.getByRole('dialog').waitFor({ state: 'hidden' });
+      await navigate(page, 'overview');
+      assert.equal(await player.getAttribute('data-cue'), section);
+      assert.ok((await player.getAttribute('aria-label')).includes(number));
+    }
+    await player.click();
+    assert.equal(await player.locator('.reverse image[width="56"][transform]').count(), 2);
+    await page.reload();
+    assert.equal(await player.getAttribute('data-side'), 'a');
+    assert.equal(await player.locator('.reverse image[width="56"][transform]').count(), 0);
+  }));
+
+  await test('Tape: keyboard and pointer scan link the barcode, window and paper card', () => withPage({}, async page => {
+    await visit(page);
+    const input = page.getByRole('slider');
+    await input.focus();
+    await page.keyboard.press('Home');
+    const player = page.locator('.tape-player');
+    assert.equal(await input.inputValue(), '1');
+    assert.equal(await player.locator('.hidden-mark').count(), 0);
+    const box = await input.boundingBox();
+    for (const [fraction, marked] of [[.30, true], [.50, false], [.70, true], [.90, false]]) {
+      await page.mouse.click(box.x + box.width * fraction, box.y + box.height / 2);
+      const token = Number(await input.inputValue());
+      assert.ok(Math.abs(token - 500 * fraction) < 6, 'Pointer and displayed token must agree');
+      assert.equal(await player.locator('.hidden-mark').count(), marked ? 2 : 0);
+      assert.equal(await page.locator('.featured-card .watermark-strip [data-current="true"]').getAttribute('data-marked'), String(marked));
+    }
+    await page.keyboard.press('End');
+    assert.equal(await input.inputValue(), '500');
+    await page.keyboard.press('Escape');
+    assert.equal(await player.getAttribute('data-cue'), null);
+    const date = page.locator('.activity-log button').first();
+    await date.hover();
+    assert.equal(await player.getAttribute('data-cue'), 'rewind');
+    assert.ok((await player.textContent()).includes(await date.locator('time').innerText()));
+  }));
+
+  await test('Tape: touch layout and bilingual labels', () => withPage({ language: 'en', hasTouch: true, viewport: { width: 390, height: 844 } }, async page => {
+    await visit(page);
+    const input = page.getByRole('slider');
+    const box = await input.boundingBox();
+    await page.touchscreen.tap(box.x + box.width * .3, box.y + box.height / 2);
+    assert.match(await input.getAttribute('aria-valuetext'), /watermarked span/);
+    await page.locator('.tape-player').tap();
+    assert.equal(await page.locator('.tape-player').getAttribute('data-side'), 'b');
+    await page.getByRole('button', { name: '切换到中文' }).tap();
+    assert.match(await input.getAttribute('aria-label'), /条码/);
+    assert.equal(await page.locator('.tape-player').getAttribute('data-side'), 'b');
+    await page.locator('.featured-card').last().tap();
+    await assertSection(page, 'projects');
+    assert.equal(await page.getByRole('slider').count(), 0);
+  }));
+
+  await test('Paper: mark visibility, BibTeX, and copy fallback', () => withPage({ init: () => {
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined });
+  } }, async page => {
+    await visit(page, 'research');
+    await page.locator('[data-card-trigger]').first().click();
+    const dialog = await assertDialogOpen(page);
+    const marks = dialog.locator('.watermark-strip [data-marked="true"]');
+    assert.equal(await marks.count(), 2);
+    await dialog.getByRole('button', { name: '隐藏标记' }).click();
+    assert.equal(await marks.count(), 0);
+    await dialog.getByRole('button', { name: '显示标记' }).click();
+    assert.equal(await marks.count(), 2);
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({ state: 'hidden' });
+    await page.getByRole('button', { name: 'BibTeX' }).click();
+    await assertDialogOpen(page);
+    assert.ok((await dialog.locator('pre').textContent()).includes('10.1002/sta4.70118'));
+    await dialog.getByRole('button', { name: '复制 BibTeX' }).click();
+    await dialog.getByText(/手动复制/).waitFor();
   }));
 
   await test('Reduced motion skips startup and disables repeating decoration', () => withPage({}, async page => {

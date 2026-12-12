@@ -1,42 +1,48 @@
-import type React from 'react';
 import { ArrowRight, Mail } from 'lucide-react';
 import { overviewContent } from '../../content/overview';
 import type { Language, SectionId } from '../../types';
+import { TapePlayer } from '../layout/TapePlayer';
+import { TapeBarcode } from '../tape/TapeBarcode';
+import { useTape } from '../tape/TapeContext';
 
 interface OverviewHeroProps {
   language: Language;
   onNavigate: (id: SectionId) => void;
 }
 
-export const OverviewHero: React.FC<OverviewHeroProps> = ({ language, onNavigate }) => {
+export function OverviewHero({ language, onNavigate }: OverviewHeroProps) {
   const t = overviewContent[language];
+  const { back } = useTape();
 
   return (
-    <section className="relative space-y-5 sm:space-y-6" aria-labelledby="overview-title">
-      <div aria-hidden="true" className="pointer-events-none absolute right-0 top-10 h-10 w-32 -rotate-3 border-y border-retro-border/30 bg-retro-surface/50 sm:w-48" />
-
-      <div className="relative z-10 space-y-4">
-        <div className="inline-flex items-center gap-2.5">
-          <span aria-hidden="true" className="h-2 w-2 rounded-full bg-retro-accent" />
-          <span className="font-mono text-xs font-bold uppercase tracking-widest text-retro-ink">{t.available}</span>
-        </div>
-
-        <h2 id="overview-title" tabIndex={-1} className={`font-bold uppercase leading-[1.06] tracking-tight text-retro-dark ${language === 'en' ? 'text-[30px] min-[360px]:text-[36px] min-[390px]:text-[40px] sm:text-[60px] xl:text-[72px]' : 'text-[44px] sm:text-[64px] xl:text-[72px]'}`}>
-          <span className="block">{t.optimizing}</span>
-          <span className="ml-4 block text-retro-dim sm:ml-8">
-            {t.complexity}.<span aria-hidden="true" className="soft-cursor ml-2 inline-block h-[0.65em] w-[0.17em] bg-retro-accent align-baseline" />
-          </span>
-        </h2>
+    <section className="hero" aria-labelledby="overview-title" data-back={back}>
+      <div className="hero-field">
+        {t.field}
+        <TapeBarcode language={language} />
       </div>
-
-      <div className="relative max-w-2xl space-y-3 border-l-2 border-retro-border pl-4 text-base leading-relaxed text-retro-dark sm:pl-5 sm:text-lg">
+      <h2 id="overview-title" tabIndex={-1}>
+        <span>{t.optimizing}{language === 'en' && <small> and</small>}</span>{' '}
+        <span>
+          {t.complexity}
+          <svg className="title-cursor" viewBox="0 0 12 68" aria-hidden="true">
+            <path
+              className="caret"
+              d="M6 68 V0 C6 -33 -20 -53 -47 -80
+                 C-62 -95 -72 -103 -85 -98 C-105 -90 -96 -55 -74 -60
+                 C-52 -64 -36 -104 -15 -104 C11 -104 16 -69 -5 -63
+                 C-19 -59 -32 -65 -47 -80"
+            />
+          </svg>
+        </span>
+      </h2>
+      <TapePlayer language={language} />
+      <div className="hero-summary">
         <p>{t.introduction}</p>
         <p>{t.researchSummary}</p>
       </div>
-
-      <div className="flex flex-wrap gap-3 pt-1 sm:gap-4">
+      <div className="hero-actions">
         <button type="button" onClick={() => onNavigate('research')} className="action-primary">
-          {t.readPapers}<ArrowRight size={16} aria-hidden="true" />
+          {t.readPapers}<ArrowRight size={17} aria-hidden="true" />
         </button>
         <button type="button" onClick={() => onNavigate('contact')} className="action-secondary">
           {t.contactMe}<Mail size={16} aria-hidden="true" />
@@ -44,4 +50,4 @@ export const OverviewHero: React.FC<OverviewHeroProps> = ({ language, onNavigate
       </div>
     </section>
   );
-};
+}

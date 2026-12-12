@@ -27,7 +27,7 @@ export function OverviewHero({ language, onNavigate }: OverviewHeroProps) {
           <svg className="title-cursor" viewBox="0 0 12 68" aria-hidden="true">
             <path
               className="caret"
-              d="M6 68 V0 C6 -33 -20 -53 -47 -80
+              d="M6 81 V-21 C6 -47 -20 -53 -47 -80
                  C-62 -95 -72 -103 -85 -98 C-105 -90 -96 -55 -74 -60
                  C-52 -64 -36 -104 -15 -104 C11 -104 16 -69 -5 -63
                  C-19 -59 -32 -65 -47 -80"
